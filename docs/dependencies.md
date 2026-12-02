@@ -60,7 +60,7 @@ Hyprland itself still starts fine.
 
 | What | Fedora (`dnf`) | Debian family (`apt`) | Arch (`pacman`) |
 | ---- | -------------- | --------------------- | --------------- |
-| file manager (bound to SUPER+E by default; set file_manager in hosts.toml to use another) | `dolphin` | `dolphin` | `dolphin` |
+| graphical file manager (hosts.toml file_manager; SUPER+E opens yazi) | `dolphin` | `dolphin` | `dolphin` |
 | terminal | `kitty` | `kitty` | `kitty` |
 | launcher, power menu, clipboard picker | `rofi` | `rofi` | `rofi` |
 | shell prompt | `starship` — not in stock Fedora: needs the Terra repo (https://terra.fyralabs.com/) | `starship` | `starship` |
@@ -80,7 +80,9 @@ turn need `zoxide` and `fzf` (see the clipboard/screenshot table below,
 | screenshots | `grim` | `grim` | `grim` |
 | JSON tool used by rice scripts | `jq` | `jq` | `jq` |
 | notify-send | `libnotify` | `libnotify-bin` | `libnotify` |
+| pw-play (grootshell: shutter and interface sounds) | `pipewire-utils` | `pipewire-bin` | `pipewire` |
 | screen region picker | `slurp` | `slurp` | `slurp` |
+| annotate a capture (grootshell: Editar on the capture thumbnail) | `swappy` | `swappy` | `swappy` |
 | wl-copy / wl-paste | `wl-clipboard` | `wl-clipboard` | `wl-clipboard` |
 | xdg-user-dir: screenshot and yt-x download folders | `xdg-user-dirs` | `xdg-user-dirs` | `xdg-user-dirs` |
 | xdg-open / xdg-settings: default browser and file manager | `xdg-utils` | `xdg-utils` | `xdg-utils` |
@@ -99,8 +101,13 @@ turn need `zoxide` and `fzf` (see the clipboard/screenshot table below,
 | What | Fedora (`dnf`) | Debian family (`apt`) | Arch (`pacman`) |
 | ---- | -------------- | --------------------- | --------------- |
 | Bluetooth manager | `blueman` | `blueman` | `blueman` |
+| bluetoothctl (grootshell: Bluetooth panel and Ajustes) | `bluez` | `bluez` | `bluez-utils` |
+| monitor brightness over DDC/CI (grootshell; needs i2c access) | `ddcutil` | `ddcutil` | `ddcutil` |
 | KDE Connect (only if your host autostarts it) | `kdeconnectd` | `kdeconnect` | `kdeconnect` |
+| nmcli (grootshell: network popouts and Ajustes > Rede) | `NetworkManager` | `network-manager` | `networkmanager` |
 | NetworkManager tray applet | `network-manager-applet` | `network-manager-gnome` | `network-manager-applet` |
+| grootshell helper scripts (calendar, peripherals, Spotify, chat) | `python3` | `python3` | `python` |
+| battery levels of peripherals (grootshell bar) | `upower` | `upower` | `upower` |
 
 ## Fonts
 
@@ -127,9 +134,10 @@ used to take screenshots under Hyprland), and `xdg-desktop-portal-gtk`
 
 ## Browser (`SUPER+B`) and file manager (`SUPER+E`)
 
-Both are per-host settings in `.chezmoidata/hosts.toml` (`browser`,
-`file_manager`). Left unset they fall back to your system's default browser
-and `xdg-open $HOME` (so any file manager registered for directories). The
+`SUPER+E` opens yazi in kitty (kitty for yazi's image previews). The browser
+is a per-host setting in `.chezmoidata/hosts.toml` (`browser`); left unset it
+falls back to your system's default browser. `file_manager` is still read
+from the same block but no longer bound to a key. The
 maintainer's own host sets `browser = "zen"` — [Zen Browser](https://zen-browser.app/),
 which no distro packages officially (AppImage, the Flatpak `app.zen_browser.zen`,
 or the AUR `zen-browser-bin`). You don't need it.
@@ -165,6 +173,8 @@ than failing silently if either is missing.
 | ---- | -------------- | --------------------- | --------------- |
 | secrets (profile=personal only) | `age` | `age` | `age` |
 | nicer prompts in `rice onboard` (plain prompts without it) | `gum` | charm apt repo: https://github.com/charmbracelet/gum#installation | `gum` |
+| terminal on the desktop host (hosts.toml terminal; Grootshell profile) | `konsole` | `konsole` | `konsole` |
+| office documents previewed as text in yazi (pandoc.yazi plugin) | `pandoc` | `pandoc` | `pandoc-cli` |
 
 ## Dev tooling for this repo (not applied to your `$HOME`)
 

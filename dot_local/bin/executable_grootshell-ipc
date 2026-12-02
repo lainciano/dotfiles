@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+# wrapper: fixa o config path (o script real se auto-localiza por dirname, o que
+# um symlink quebraria) e chama o grootshell-ipc do checkout.
+export GROOTSHELL_CONFIG_PATH="${GROOTSHELL_CONFIG_PATH:-$HOME/.config/quickshell/grootshell}"
+exec "$HOME/.config/quickshell/grootshell/scripts/grootshell-ipc" "$@"

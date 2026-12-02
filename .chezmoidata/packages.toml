@@ -186,7 +186,7 @@ arch    = "starship"
 note_fedora = "not in stock Fedora: needs the Terra repo (https://terra.fyralabs.com/)"
 
 [packages.dolphin]
-desc    = "file manager (bound to SUPER+E by default; set file_manager in hosts.toml to use another)"
+desc    = "graphical file manager (hosts.toml file_manager; SUPER+E opens yazi)"
 section = "Terminal & tools"
 bin     = "dolphin"
 fedora  = "dolphin"
@@ -326,6 +326,78 @@ bin     = "blueman-applet"
 fedora  = "blueman"
 debian  = "blueman"
 arch    = "blueman"
+
+[packages.bluez]
+desc    = "bluetoothctl (grootshell: Bluetooth panel and Ajustes)"
+section = "System tray / hardware"
+bin     = "bluetoothctl"
+fedora  = "bluez"
+debian  = "bluez"
+arch    = "bluez-utils"
+
+[packages.networkmanager]
+desc    = "nmcli (grootshell: network popouts and Ajustes > Rede)"
+section = "System tray / hardware"
+bin     = "nmcli"
+fedora  = "NetworkManager"
+debian  = "network-manager"
+arch    = "networkmanager"
+
+[packages.upower]
+desc    = "battery levels of peripherals (grootshell bar)"
+section = "System tray / hardware"
+bin     = "upower"
+fedora  = "upower"
+debian  = "upower"
+arch    = "upower"
+
+[packages.ddcutil]
+desc    = "monitor brightness over DDC/CI (grootshell; needs i2c access)"
+section = "System tray / hardware"
+bin     = "ddcutil"
+fedora  = "ddcutil"
+debian  = "ddcutil"
+arch    = "ddcutil"
+
+[packages.pipewire-utils]
+desc    = "pw-play (grootshell: shutter and interface sounds)"
+section = "Clipboard & screenshots"
+bin     = "pw-play"
+fedora  = "pipewire-utils"
+debian  = "pipewire-bin"
+arch    = "pipewire"
+
+[packages.swappy]
+desc    = "annotate a capture (grootshell: Editar on the capture thumbnail)"
+section = "Clipboard & screenshots"
+bin     = "swappy"
+fedora  = "swappy"
+debian  = "swappy"
+arch    = "swappy"
+
+[packages.python3]
+desc    = "grootshell helper scripts (calendar, peripherals, Spotify, chat)"
+section = "System tray / hardware"
+bin     = "python3"
+fedora  = "python3"
+debian  = "python3"
+arch    = "python"
+
+[packages.pandoc]
+desc    = "office documents previewed as text in yazi (pandoc.yazi plugin)"
+section = "Optional"
+bin     = "pandoc"
+fedora  = "pandoc"
+debian  = "pandoc"
+arch    = "pandoc-cli"
+
+[packages.konsole]
+desc    = "terminal on the desktop host (hosts.toml terminal; Grootshell profile)"
+section = "Optional"
+bin     = "konsole"
+fedora  = "konsole"
+debian  = "konsole"
+arch    = "konsole"
 
 [packages.kdeconnect]
 desc    = "KDE Connect (only if your host autostarts it)"

@@ -10,6 +10,9 @@ docs
 test
 install.sh
 installer
+CHANGELOG.md
+CONTRIBUTING.md
+SECURITY.md
 
 # --- machine-local -----------------------------------------------------
 # user.email lives here, created per machine, never in the repo. See
@@ -34,4 +37,5 @@ installer
 # carry.
 {{ if ne .profile "personal" -}}
 bin/cs2-mode.sh
+.local/share/konsole
 {{ end -}}

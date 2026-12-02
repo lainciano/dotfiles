@@ -1,9 +1,9 @@
 -- ~/.config/hypr/hyprland.lua
 -- Lean baseline.
 --
--- Lua config: since Hyprland 0.55 the INI (hyprlang) format is deprecated and
--- Lua (hl.window_rule{} & co.) is the native format, so the whole config lives
--- here. Loads unchanged on 0.55 and 0.56 (test/distro/hyprland-verify.sh).
+-- Lua config: since Hyprland 0.55 the INI (hyprlang) format is deprecated, and
+-- on 0.56 window rules exist ONLY in Lua (hl.window_rule{}), so the whole
+-- config lives here.
 --
 -- hyprlock.conf / hypridle.conf / hyprpaper.conf stay INI (separate projects).
 
@@ -41,6 +41,43 @@ do
     end
 end
 
+
+-- Ajustes (grootshell): Telas e Teclado gravam monitors.json e input.json aqui
+-- ao lado, só quando o usuário mantém uma mudança. O código que os lê e mescla
+-- por cima do machine.lua fica em grootshell-overlay.lua (testado no repo do
+-- grootshell); carregado sob pcall, então um arquivo ausente ou quebrado só
+-- desliga o overlay, nunca o resto desta config.
+grootshell_overlay = nil
+do
+    local path = os.getenv("HOME") .. "/.config/hypr/grootshell-overlay.lua"
+    local f = io.open(path, "r")
+    if f then
+        f:close()
+        local ok, err = pcall(dofile, path)
+        if not ok and print then print("grootshell overlay: not loaded: " .. tostring(err)) end
+    end
+end
+
+-- Telas (Ajustes): monitors.json por cima de m.monitors, e a tela principal
+-- do XWayland. Arquivo ausente = nada muda; inválido = ignorado com log.
+do
+    local ok, err = pcall(function()
+        if type(grootshell_overlay) ~= "table" then return end
+        local path = os.getenv("HOME") .. "/.config/hypr/monitors.json"
+        local mons, primary = grootshell_overlay.merge_monitors(m.monitors, grootshell_overlay.read(path))
+        -- Only a list of rule tables replaces m.monitors: anything else from
+        -- the module would make the `for ... ipairs(m.monitors)` below throw
+        -- outside any pcall and take the whole config down with it.
+        if type(mons) ~= "table" then return end
+        for _, e in ipairs(mons) do
+            if type(e) ~= "table" or type(e.output) ~= "string" then return end
+        end
+        m.monitors = mons
+        if type(primary) == "string" then m.primary_monitor = primary end
+    end)
+    if not ok and print then print("grootshell overlay: monitors.json ignored: " .. tostring(err)) end
+end
+
 --------------------------------------------------------------------------------
 -- ENV — NVIDIA + toolkits  (era conf.d/env.conf)
 --------------------------------------------------------------------------------
@@ -69,19 +106,46 @@ end
 --------------------------------------------------------------------------------
 -- INPUT  (era conf.d/input.conf)
 --------------------------------------------------------------------------------
-hl.config({
-    input = {
-        kb_layout    = m.kb_layout,
-        kb_variant   = ",abnt2",
-        -- Ctrl direito -> Super_R (Mod4): vira modificador de WM. Ctrl esquerdo fica normal.
-        -- Win direito (se existir) -> Ctrl direito. A tecla Super continua valendo como mod.
-        kb_options   = "grp:alt_shift_toggle,ctrl:swap_rwin_rctl",
-        repeat_rate  = 40,
-        repeat_delay = 300,
-        follow_mouse = 1,
-        sensitivity  = 0,
-    },
-})
+local input_base = {
+    kb_layout    = m.kb_layout,
+    kb_variant   = ",abnt2",
+    -- Ctrl direito -> Super_R (Mod4): vira modificador de WM. Ctrl esquerdo fica normal.
+    -- Win direito (se existir) -> Ctrl direito. A tecla Super continua valendo como mod.
+    kb_options   = "grp:alt_shift_toggle,ctrl:swap_rwin_rctl",
+    repeat_rate  = 40,
+    repeat_delay = 300,
+    follow_mouse = 1,
+    sensitivity  = 0,
+}
+-- Teclado (Ajustes): input.json por cima, chave a chave. O valor de base fica
+-- num global para o "Restaurar padrão" do Ajustes (via hyprctl eval).
+grootshell_base_input = input_base
+local input = input_base
+do
+    local ok, merged = pcall(function()
+        if type(grootshell_overlay) ~= "table" then return input_base end
+        return grootshell_overlay.merge_input(input_base, grootshell_overlay.read(os.getenv("HOME") .. "/.config/hypr/input.json"))
+    end)
+    -- Taken only if it is input_base with some values replaced by values of
+    -- the same type: no new keys, nothing of another type, nothing missing.
+    local fits = ok and type(merged) == "table"
+    if fits then
+        for k, v in pairs(merged) do
+            if type(input_base[k]) ~= type(v) then fits = false end
+        end
+        for k in pairs(input_base) do
+            if merged[k] == nil then fits = false end
+        end
+    end
+    if fits then
+        input = merged
+    elseif print and not ok then
+        print("grootshell overlay: input.json ignored: " .. tostring(merged))
+    elseif print and merged ~= input_base then
+        print("grootshell overlay: input.json ignored: the module returned an unusable table")
+    end
+end
+hl.config({ input = input })
 
 --------------------------------------------------------------------------------
 -- LOOK & FEEL  (era conf.d/looknfeel.conf) — perfil meio-termo
@@ -90,7 +154,7 @@ hl.config({
     general = {
         gaps_in     = 5,
         gaps_out    = 10,
-        border_size = 2,
+        border_size = 1,
         col = {
             active_border   = { colors = { "rgba(89b4faee)", "rgba(cba6f7ee)" }, angle = 45 },
             inactive_border = "rgba(313244aa)",
@@ -103,25 +167,49 @@ hl.config({
     },
 
     decoration = {
-        rounding = 12,
+        -- Tahoe: 20 px, o maximo que decoration:rounding e a regra de janela
+        -- aceitam, e o mesmo valor que chat-float e settings-float ja usam (assim o
+        -- canto nao muda ao flutuar/ladrilhar). O shell usa 22
+        -- (Appearance.rounding.large); os 2 px a mais sao do QML. rounding_power
+        -- fica no padrao (2.0, canto circular) como o QML desenha.
+        rounding = 20,
         active_opacity   = 1.0,
         inactive_opacity = 0.94,     -- janela sem foco levemente apagada
         dim_inactive     = true,
         dim_strength     = 0.08,     -- escurece o resto da tela de leve (visual "app em foco")
         blur = {
             enabled       = true,
-            size          = 4,
-            passes        = 2,
+            -- Vidro: raio maior + três passes é o que separa "fundo desfocado" de
+            -- "vidro fosco". Com size 4/passes 2 dava para reconhecer a foto atrás
+            -- do painel, o que lê como transparência e não como vidro.
+            size          = 8,
+            passes        = 3,
             ignore_opacity = true,
             popups        = true,
+            popups_ignorealpha = 0.2,
             special       = false,
             xray          = false,
+            -- Contraste acima de 1 devolve a silhueta que o blur come, e o
+            -- brightness levemente acima de 1 evita o vidro acinzentado em
+            -- wallpaper escuro. O noise é o grão sutil que o vidro da Apple tem e
+            -- que faz a superfície parecer material em vez de borrão.
+            contrast      = 1.05,
+            brightness    = 1.02,
+            noise         = 0.02,
+            -- Vibrancy devolve saturação ao que está atrás. Alto demais e o
+            -- fundo tinge cada superfície de uma cor diferente — a mesma pill
+            -- ficava laranja num canto e marrom no outro. Baixo e o vidro lê
+            -- cinza. 0.12 é onde o fundo ainda tem cor sem comandar a tela.
+            vibrancy      = 0.12,
+            vibrancy_darkness = 0.0,
         },
         shadow = {
             enabled      = true,
             range        = 24,
             render_power = 3,
-            color        = 0x66000000,
+            -- Sombra suave (33 % de preto; era 40 %): a das superficies do shell e
+            -- mais leve. range 24 e render_power 3 nao mudam: o custo de GPU e o mesmo.
+            color        = "rgba(00000055)",
         },
     },
 
@@ -129,7 +217,7 @@ hl.config({
         preserve_split = true,
     },
 
-    -- Hyprland 0.55+: 'misc:vfr' e 'dwindle:pseudotile' não existem; VFR é sempre
+    -- Hyprland 0.56: 'misc:vfr' e 'dwindle:pseudotile' foram removidos; VFR é sempre
     -- ligado agora, e o explicit sync do NVIDIA é automático. Não readicionar.
     misc = {
         vrr                      = 0,
@@ -169,11 +257,12 @@ end
 -- Animações estilo grootshell: saída suave, workspace/layers deslizando na horizontal.
 hl.curve("smooth", { type = "bezier", points = { { 0.16, 1 }, { 0.3, 1 } } })
 hl.curve("snappy", { type = "bezier", points = { { 0.2, 1 }, { 0.2, 1 } } })  -- mantido p/ referência
+hl.curve("grootshell", { type = "bezier", points = { { 0.2, 0 }, { 0, 1 } } })  -- = Appearance.anim.standard (DockedPanel)
 
 hl.config({ animations = { enabled = true } })
 hl.animation({ leaf = "windows",          enabled = true, speed = 4, bezier = "smooth", style = "popin 80%" })
 hl.animation({ leaf = "windowsOut",       enabled = true, speed = 4, bezier = "smooth", style = "popin 80%" })
-hl.animation({ leaf = "windowsMove",      enabled = true, speed = 4, bezier = "smooth" })
+hl.animation({ leaf = "windowsMove",      enabled = true, speed = 2, bezier = "grootshell" })  -- 2 = 200 ms = Appearance.anim.normal
 hl.animation({ leaf = "border",           enabled = true, speed = 6, bezier = "default" })
 hl.animation({ leaf = "fade",             enabled = true, speed = 4, bezier = "smooth" })
 hl.animation({ leaf = "workspaces",       enabled = true, speed = 5, bezier = "smooth", style = "slide" })
@@ -193,6 +282,35 @@ hl.window_rule({ name = "float-polkit-kde",
     match = { class = "^(org.kde.polkit-kde-authentication-agent-1)$" }, float = true, center = true })
 hl.window_rule({ name = "float-spectacle",
     match = { class = "^(org.kde.spectacle)$" }, float = true })
+-- Chat do grootshell (modules/chat/ChatWindow.qml): janela flutuante,
+-- centralizada e fixada acima de tudo, presente em todos os workspaces.
+--
+-- Casada pelo TÍTULO, não pela classe: todo toplevel do Quickshell se identifica
+-- como org.quickshell, então uma regra por classe pegaria qualquer janela
+-- Quickshell futura. É por isso que o título é fixo ("Apolermes") e não muda
+-- com o estado da conversa.
+--
+-- Sem `size`: o tamanho inicial vem do próprio QML (chat.width/height em
+-- ~/.config/grootshell/shell.json) e o persistent_size passa a lembrar o que
+-- você redimensionar. Duplicar os números aqui faria a config mentir.
+-- `border_size = 0` porque o card do chat JÁ desenha a própria aresta (GlassSurface):
+-- com a borda do compositor junto apareciam dois contornos, um de 4 px em volta do
+-- toplevel e outro de 1 px no card, com raios diferentes.
+-- `rounding = 20` é o máximo que a regra aceita, e é o valor que ChatPanel.qml usa
+-- no card — os dois precisam ser iguais, senão o compositor recorta o canto do card.
+hl.window_rule({ name = "chat-float",
+    match = { title = "^(Apolermes)$" },
+    float = true, center = true, pin = true, persistent_size = true,
+    border_size = 0, rounding = 20 })
+-- Ajustes do grootshell (modules/settings/SettingsWindow.qml): janela flutuante,
+-- centralizada e fixada, casada pelo título fixo "Ajustes" (não traduzido, pelo
+-- mesmo motivo do chat). O tamanho é 1000x820 limitado a 90% do monitor, para
+-- caber no HDMI-A-1 (1366x768); o QML pede o mesmo no primeiro map.
+hl.window_rule({ name = "settings-float",
+    match = { title = "^(Ajustes)$" },
+    float = true, center = true, pin = true, persistent_size = true,
+    size = "min(1000,monitor_w*0.9) min(820,monitor_h*0.9)",
+    border_size = 0, rounding = 20 })
 hl.window_rule({ name = "float-portal-filepicker",
     match = { class = "^(xdg-desktop-portal-gtk)$" }, float = true, center = true, size = { 900, 600 } })
 hl.window_rule({ name = "float-file-dialogs",
@@ -211,6 +329,17 @@ hl.window_rule({ name = "cs2-immediate",
 -- blur), grootshell-bar (a barra), grootshell (overlay = borda + painéis).
 hl.layer_rule({ name = "grootshell-blur",
     match = { namespace = "^grootshell(-bar)?$" }, blur = true, ignore_alpha = 0.1 })
+-- Sem animação de layer (a global `layers` desliza, speed 4) para o seletor do slurp
+-- (namespace "selection") e para a miniatura da captura (grootshell-capture): o slide de
+-- saída deles ainda estava na tela quando o grim rodava, e entraria na foto. `no_anim` é
+-- a chave de regra de layer desta versão do Hyprland (consta no binário).
+hl.layer_rule({ name = "capture-no-anim",
+    match = { namespace = "^(selection|grootshell-capture)$" }, no_anim = true })
+-- Nota rápida (grootshell): o mesmo vidro desfocado dos outros painéis. A
+-- camada cobre a tela inteira, transparente fora da nota; ignore_alpha faz o
+-- blur só onde a nota pinta.
+hl.layer_rule({ name = "quicknote-blur",
+    match = { namespace = "^grootshell-quicknote$" }, blur = true, ignore_alpha = 0.1 })
 
 --------------------------------------------------------------------------------
 -- KEYBINDS  (era conf.d/binds.conf) — esquema para teclado 60%
@@ -219,7 +348,14 @@ hl.layer_rule({ name = "grootshell-blur",
 -- ---- Apps & essenciais ----
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(m.terminal))
 hl.bind(mod .. " + R",      hl.dsp.exec_cmd(gsipc .. " call launcher toggle"))
-hl.bind(mod .. " + E",      hl.dsp.exec_cmd(m.file_manager))
+-- Yazi num kitty comum: sem regra de janela, então ele tila como qualquer outra
+-- e SUPER+SPACE alterna flutuante normalmente. kitty (e não m.terminal) porque
+-- a prévia de imagens do yazi precisa do protocolo gráfico do kitty.
+-- --single-instance: o kitty leva ~0,5 s para subir (o yazi leva centésimos). Com
+-- um processo compartilhado, a 2ª janela do yazi abre na hora; só a primeira, com
+-- nenhum yazi aberto, paga a subida. Grupo próprio para não misturar com o
+-- terminal comum.
+hl.bind(mod .. " + E",      hl.dsp.exec_cmd("kitty --single-instance --instance-group yazi --class yazi --title yazi -e yazi"))
 hl.bind(mod .. " + B",      hl.dsp.exec_cmd(m.browser))
 hl.bind(mod .. " + Q",      hl.dsp.window.close())
 hl.bind(mod .. " + V",      hl.dsp.exec_cmd("cliphist list | rofi -dmenu | cliphist decode | wl-copy"))  -- fallback sem shell
@@ -234,6 +370,9 @@ hl.bind(mod .. " + SHIFT + H", hl.dsp.window.move({ direction = "left" }))
 hl.bind(mod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down" }))
 hl.bind(mod .. " + SHIFT + K", hl.dsp.window.move({ direction = "up" }))
 hl.bind(mod .. " + SHIFT + L", hl.dsp.window.move({ direction = "right" }))
+-- Tiled <-> flutuante. A alça de arrasto que existiu aqui por um tempo saiu:
+-- apps com titlebar própria (CSD) já arrastam sozinhos, e uma barra desenhada
+-- por cima só competia com a deles.
 hl.bind(mod .. " + space", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + F",     hl.dsp.window.fullscreen({ action = "toggle", mode = "fullscreen" }))
 hl.bind(mod .. " + T",     hl.dsp.layout("togglesplit"))          -- dwindle
@@ -243,15 +382,90 @@ hl.bind(mod .. " + SHIFT + Tab", hl.dsp.group.next())             -- ciclar jane
 -- ---- grootshell (shell Quickshell via IPC) ----
 hl.bind(mod .. " + Tab",       hl.dsp.exec_cmd(gsipc .. " call desktops next"))       -- switcher c/ preview
 hl.bind(mod .. " + D",         hl.dsp.exec_cmd(gsipc .. " call island toggle"))       -- dashboard
+hl.bind(mod .. " + A",         hl.dsp.exec_cmd(gsipc .. " call chat toggle"))       -- Hermes chat
 hl.bind(mod .. " + N",         hl.dsp.exec_cmd(gsipc .. " call notifications toggle"))
+hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd(gsipc .. " call quicknote toggle"))  -- nota rápida (Ajustes > Nota rápida > Atalho)
 hl.bind(mod .. " + W",         hl.dsp.exec_cmd(gsipc .. " call wallpaper toggle"))    -- seletor de wallpaper
 hl.bind(mod .. " + C",         hl.dsp.exec_cmd(gsipc .. " call settings toggle"))
+hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd(gsipc .. " call controlcenter toggle"))  -- central de controle
 hl.bind(mod .. " + M",         hl.dsp.exec_cmd(gsipc .. " call island tab media"))
 hl.bind(mod .. " + SHIFT + V", hl.dsp.exec_cmd(gsipc .. " call clipboard toggle"))
+hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(gsipc .. " call sound toggle"))       -- configurações de som
 
 -- ---- Mouse ----
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- Arrastar janela FLUTUANTE (SUPER+SPACE) pela faixa de cima, sem o SUPER.
+-- O compositor não sabe onde fica a titlebar do app, então vale a faixa de
+-- DRAG_STRIP px no topo da janela: cobre a titlebar CSD (GTK/Electron) e a
+-- toolbar dos apps Qt, que aqui não têm decoração (QT_WAYLAND_DISABLE_WINDOWDECORATION).
+-- `non_consuming`: o clique também chega ao app, então botões da titlebar
+-- (fechar, abas) continuam funcionando; só vira arrasto se o mouse se mover.
+local DRAG_STRIP = 40
+
+local function window_under_strip()
+    local c = hl.get_cursor_pos()
+    if not c then return nil end
+    local active = hl.get_active_window()
+    local best
+    for _, w in ipairs(hl.get_windows()) do
+        if w.floating and w.mapped and not w.hidden and w.fullscreen == 0
+           and w.workspace and w.workspace.active then
+            local x, y = w.at.x, w.at.y
+            if c.x >= x and c.x < x + w.size.x and c.y >= y and c.y < y + DRAG_STRIP then
+                if active and w.address == active.address then return w end
+                best = best or w
+            end
+        end
+    end
+    return best
+end
+
+-- Arrasto pela faixa, feito À MÃO em vez de `window.drag()`.
+-- `window.drag()` chamado de um bind comum dispara press/release sintéticos que
+-- realimentam estes mesmos binds e deixa a janela presa no cursor. Aqui o
+-- compositor não agarra o ponteiro: o app recebe press e release de verdade
+-- (então o botão fechar/minimizar funciona) e, só depois do ponteiro andar mais
+-- que binds:drag_threshold px com o botão apertado, um timer acompanha o cursor
+-- e move a janela. Soltar o botão (ou 30 s, rede de segurança) encerra.
+hl.config({ binds = { drag_threshold = 6 } })
+
+local strip_press = nil   -- {addr, cx, cy, wx, wy} do clique que começou na faixa
+local strip_timer = nil
+
+local function strip_stop()
+    if strip_timer then strip_timer:set_enabled(false); strip_timer = nil end
+    strip_press = nil
+end
+
+hl.bind("mouse:272", function()
+    if strip_timer then strip_timer:set_enabled(false); strip_timer = nil end
+    local w, c = window_under_strip(), hl.get_cursor_pos()
+    if w and c then
+        strip_press = { addr = w.address, cx = c.x, cy = c.y, wx = w.at.x, wy = w.at.y }
+    else
+        strip_press = nil
+    end
+end, { non_consuming = true })
+
+hl.bind("mouse:272", function()
+    local p = strip_press
+    if not p or strip_timer then return end
+    local t0 = os.clock()
+    strip_timer = hl.timer(function()
+        local c = hl.get_cursor_pos()
+        if not c or os.clock() - t0 > 30 then strip_stop(); return end
+        hl.dispatch(hl.dsp.window.move({
+            x = math.floor(p.wx + c.x - p.cx + 0.5),
+            y = math.floor(p.wy + c.y - p.cy + 0.5),
+            window = "address:" .. p.addr,
+        }))
+    end, { timeout = 8, type = "repeat" })
+end, { non_consuming = true, drag = true })
+
+hl.bind("mouse:272", strip_stop, { non_consuming = true, release = true })
+
 -- Scroll com o mod troca de workspace (só entre as que já existem)
 hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
@@ -318,17 +532,17 @@ end)
 hl.bind(mod .. " + SHIFT + Q", hl.dsp.exec_cmd("uwsm stop"))
 
 -- ---- Screenshot (grim/slurp — nativo Wayland; Spectacle não captura sob Hyprland) ----
--- Salva em $(xdg-user-dir PICTURES)/Screenshots e copia p/ área de transferência. Remova o
--- `&& notify-send ...` de cada linha se quiser captura 100% silenciosa.
+-- SUPER+P = região, SUPER+SHIFT+P = tela inteira (monitor focado). Quem captura é o
+-- shell (serviço Screenshot): salva em $(xdg-user-dir PICTURES)/Screenshots, copia p/ a
+-- área de transferência, toca o som, anima e mostra a miniatura arrastável.
+-- CTRL+P (janela ativa) continua sendo o script autônomo abaixo.
+hl.bind(mod .. " + P",         hl.dsp.exec_cmd(gsipc .. " call screenshot region"))
+hl.bind(mod .. " + SHIFT + P", hl.dsp.exec_cmd(gsipc .. " call screenshot screen"))
+hl.bind(mod .. " + CTRL + P",  hl.dsp.exec_cmd(
+    [==[d="$(xdg-user-dir PICTURES)/Screenshots"; mkdir -p "$d"; f="$d/scr-$(date +%Y%m%d-%H%M%S).png"; grim -g "$(hyprctl activewindow -j | jq -r '"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')" "$f" && wl-copy < "$f" && notify-send -t 1500 "Screenshot" "$f"]==]))
 -- Clipes / gravação (gpu-screen-recorder via ~/.local/bin/rec; replay sobe no login, ver hosts.toml)
 hl.bind(mod .. " + CTRL + R",         hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/rec clip"))
 hl.bind(mod .. " + CTRL + SHIFT + R", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/rec toggle"))
-hl.bind(mod .. " + P",         hl.dsp.exec_cmd(
-    [==[d="$(xdg-user-dir PICTURES)/Screenshots"; mkdir -p "$d"; f="$d/scr-$(date +%Y%m%d-%H%M%S).png"; grim -g "$(slurp)" "$f" && wl-copy < "$f" && notify-send -t 1500 "Screenshot" "$f"]==]))
-hl.bind(mod .. " + SHIFT + P", hl.dsp.exec_cmd(
-    [==[d="$(xdg-user-dir PICTURES)/Screenshots"; mkdir -p "$d"; f="$d/scr-$(date +%Y%m%d-%H%M%S).png"; grim -o "$(hyprctl monitors -j | jq -r 'first(.[] | select(.focused)) | .name')" "$f" && wl-copy < "$f" && notify-send -t 1500 "Screenshot" "$f"]==]))
-hl.bind(mod .. " + CTRL + P",  hl.dsp.exec_cmd(
-    [==[d="$(xdg-user-dir PICTURES)/Screenshots"; mkdir -p "$d"; f="$d/scr-$(date +%Y%m%d-%H%M%S).png"; grim -g "$(hyprctl activewindow -j | jq -r '"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')" "$f" && wl-copy < "$f" && notify-send -t 1500 "Screenshot" "$f"]==]))
 
 -- ---- Mídia / volume ----
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true })

@@ -29,3 +29,119 @@ desc = "Pular via zoxide"
 on   = "Z"
 run  = "plugin fzf"
 desc = "Buscar com fzf"
+
+# --- Copiar / recortar / colar / apagar ------------------------------------
+# Os nativos (y x p P d D r a) continuam valendo; estes são os atalhos de
+# editor/gerenciador gráfico. "Copiar" aqui marca para colar DENTRO do yazi
+# (entre pastas e abas); para o clipboard do sistema use `c c` (caminho),
+# `c f` (nome), `c d` (pasta) ou `c n` (nome sem extensão).
+[[mgr.prepend_keymap]]
+on   = "<C-c>"
+run  = "yank"
+desc = "Copiar"
+
+[[mgr.prepend_keymap]]
+on   = "<C-x>"
+run  = "yank --cut"
+desc = "Recortar"
+
+[[mgr.prepend_keymap]]
+on   = "<C-v>"
+run  = "paste"
+desc = "Colar"
+
+[[mgr.prepend_keymap]]
+on   = "<C-S-v>"
+run  = "paste --force"
+desc = "Colar sobrescrevendo"
+
+[[mgr.prepend_keymap]]
+on   = "<C-a>"
+run  = "toggle_all --state=on"
+desc = "Selecionar tudo"
+
+[[mgr.prepend_keymap]]
+on   = "<Delete>"
+run  = "remove"
+desc = "Mover para a lixeira"
+
+[[mgr.prepend_keymap]]
+on   = "<S-Delete>"
+run  = "remove --permanently"
+desc = "Apagar de vez"
+
+[[mgr.prepend_keymap]]
+on   = "<F2>"
+run  = "rename --cursor=before_ext"
+desc = "Renomear"
+
+[[mgr.prepend_keymap]]
+on   = "<C-n>"
+run  = "create"
+desc = "Novo arquivo (termine com / para pasta)"
+
+# --- Navegação --------------------------------------------------------------
+[[mgr.prepend_keymap]]
+on   = "<A-Left>"
+run  = "back"
+desc = "Voltar no histórico"
+
+[[mgr.prepend_keymap]]
+on   = "<A-Right>"
+run  = "forward"
+desc = "Avançar no histórico"
+
+[[mgr.prepend_keymap]]
+on   = "<A-Up>"
+run  = "leave"
+desc = "Subir uma pasta"
+
+[[mgr.prepend_keymap]]
+on   = "<C-t>"
+run  = "tab_create --current"
+desc = "Nova aba"
+
+[[mgr.prepend_keymap]]
+on   = "<C-w>"
+run  = "tab_close"
+desc = "Fechar aba"
+
+[[mgr.prepend_keymap]]
+on   = "<C-Tab>"
+run  = "tab_switch 1 --relative"
+desc = "Próxima aba"
+
+[[mgr.prepend_keymap]]
+on   = "<C-f>"
+run  = "search --via=fd"
+desc = "Buscar por nome (fd)"
+
+[[mgr.prepend_keymap]]
+on   = "<C-g>"
+run  = "search --via=rg"
+desc = "Buscar no conteúdo (ripgrep)"
+
+# --- Legenda de atalhos -----------------------------------------------------
+# O painel de ajuda nativo lista TODOS os atalhos (os meus e os padrão) com a
+# descrição; dentro dele `/` filtra e `Esc` fecha. Já existia em `~` e F1.
+[[mgr.prepend_keymap]]
+on   = "?"
+run  = "help"
+desc = "Legenda de atalhos"
+
+[[mgr.prepend_keymap]]
+on   = "<F1>"
+run  = "help"
+desc = "Legenda de atalhos"
+
+# --- Visões -----------------------------------------------------------------
+# Complementam o `m` nativo (m s tamanho, m m data, m p permissões, m b criação).
+[[mgr.prepend_keymap]]
+on   = [ "m", "z" ]
+run  = "linemode size_and_mtime"
+desc = "Visão: tamanho + data"
+
+[[mgr.prepend_keymap]]
+on   = [ "m", "n" ]
+run  = "linemode none"
+desc = "Visão: limpa (sem coluna à direita)"

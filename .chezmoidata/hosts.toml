@@ -7,7 +7,7 @@
 #
 # Optional per-host keys (all have neutral defaults — omit what you don't need):
 #   terminal        command bound to SUPER+Return          (default "kitty")
-#   file_manager    command bound to SUPER+E               (default: xdg-open $HOME)
+#   file_manager    graphical file manager (not bound: SUPER+E opens yazi) (default: xdg-open $HOME)
 #   browser         command bound to SUPER+B               (default: the system default browser)
 #   primary_monitor output set as X11 primary at login — only matters for
 #                   XWayland games that pin resolution to it (default: unset)
@@ -27,6 +27,11 @@ gpu_env = { LIBVA_DRIVER_NAME = "nvidia", "__GLX_VENDOR_LIBRARY_NAME" = "nvidia"
 file_manager    = "dolphin"
 browser         = "zen"
 primary_monitor = "DP-1"
+# Konsole, não kitty: é o único emulador já instalado com barra de rolagem
+# arrastável de verdade. O perfil Grootshell (~/.local/share/konsole) recebe a
+# paleta do matugen e o scrollback longo; ver templates/kitty.conf.tpl para o
+# equivalente em kitty, que continua instalado como reserva.
+terminal        = "konsole"
 autostart = [
   "nm-applet --indicator",
   "blueman-applet",

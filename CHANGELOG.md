@@ -6,8 +6,26 @@ keys, installer flags) can still change between minors.
 
 ## [Unreleased]
 
+### Changed
+- `SUPER+E` opens yazi (in kitty); `file_manager` in hosts.toml is no longer bound.
+- hypridle: lock after 30 min, screens off after 31 min (was 5/10).
+- environment.d: `${HOME}` instead of `%h`, which environment.d does not expand.
+- `.chezmoiignore`: CHANGELOG, CONTRIBUTING and SECURITY no longer land in `$HOME`.
+
 ### Added
 - Screenshots in the README (personal details blurred).
+- grootshell fork updated (Tahoe glass, Ajustes `SUPER+C`, i18n pt-BR/en, floating
+  Control Center and notifications, Bluetooth panel, peripheral batteries, screen
+  capture, quick note `SUPER+SHIFT+N`); see its `FORK.md`.
+- `hypr/grootshell-overlay.lua`: merges `~/.config/hypr/{monitors,input}.json`
+  (written by Ajustes) over `machine.lua`.
+- Hyprland: Tahoe look (rounding 20, blur 8×3, softer shadow, layer rules for the
+  shell's glass), drag floating windows by their top strip without stealing clicks
+  from title-bar buttons, `SUPER+P`/`SUPER+SHIFT+P` go through the shell's capture.
+- `grootshell-ipc` wrapper in `~/.local/bin`; Grootshell Konsole profile (personal).
+- yazi: copy/cut/paste keys, size+date linemode, office previews via pandoc.
+- Dependencies: bluez, NetworkManager, upower, ddcutil, pipewire-utils, swappy,
+  python3, konsole, pandoc.
 - `rec`: replay clips and screen recording with gpu-screen-recorder (`SUPER+CTRL+R` saves the last 60 s, `SUPER+CTRL+SHIFT+R` toggles a full recording, sticky REC notification and sounds). See `docs/recording.md`.
 
 ## [0.1.0] - 2026-10-08

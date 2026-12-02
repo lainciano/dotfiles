@@ -63,6 +63,14 @@ GPL-3.0); the version used with this rice is kept as a fork at
 [lainciano/grootshell](https://github.com/lainciano/grootshell). Without it Hyprland
 still starts, but there is no bar, no notification daemon and no wallpaper.
 
+The fork adds a glass (Tahoe) look across the shell, **Ajustes** (`SUPER+C`, a
+settings window in pt-BR/en for the shell and the system), a floating Control
+Center, a Bluetooth panel, peripheral batteries in the bar, screen capture
+(`SUPER+P` region, `SUPER+SHIFT+P` screen) and a quick note (`SUPER+SHIFT+N`).
+What Ajustes changes in Telas and Teclado is kept in
+`~/.config/hypr/{monitors,input}.json`, merged over `machine.lua` by
+`grootshell-overlay.lua`; those two files are per machine and not tracked.
+
 ```bash
 # Fedora; other distros: see docs/dependencies.md
 sudo dnf copr enable errornointernet/quickshell && sudo dnf install quickshell
@@ -187,7 +195,7 @@ Things you'd plausibly want to change live in one place each:
 | To change | Edit |
 | --------- | ---- |
 | monitors, keyboard layout, GPU env | `[hosts.<name>]` in `.chezmoidata/hosts.toml` |
-| terminal / file manager / browser (`SUPER+Return`/`E`/`B`), X11 primary monitor, tray apps started at login | the optional keys in the same `[hosts.<name>]` block (documented at the top of the file; each has a neutral default) |
+| terminal / browser (`SUPER+Return`/`B`), file manager, X11 primary monitor, tray apps started at login | the optional keys in the same `[hosts.<name>]` block (documented at the top of the file; each has a neutral default) |
 | keybinds, look & feel, window rules | `dot_config/hypr/hyprland.lua` |
 | wallpaper for the lock screen | `wallpaper_path` in `~/.config/chezmoi/chezmoi.toml` `[data]` (machine-local) |
 | git name / email | `~/.config/git/local` (machine-local) |
@@ -201,17 +209,29 @@ on adding a monitor or a new host.
 | ---- | -------- |
 | `dot_bashrc.d/`, `dot_config/starship.toml` | shell + prompt |
 | `dot_gitconfig` | git LFS + an include of the machine-local `~/.config/git/local` (name and email live there, not here) |
-| `dot_config/hypr/` | Hyprland: `hyprland.lua` (keybinds, look & feel, window rules), `hypridle.conf`, `hyprlock.conf.tmpl`, `hyprpaper.conf.tmpl`, `machine.lua.tmpl` (generated per-host monitors/kb layout/GPU env/apps — see `.chezmoidata/hosts.toml`) |
+| `dot_config/hypr/` | Hyprland: `hyprland.lua` (keybinds, look & feel, window rules), `hypridle.conf`, `hyprlock.conf.tmpl`, `hyprpaper.conf.tmpl`, `machine.lua.tmpl` (generated per-host monitors/kb layout/GPU env/apps — see `.chezmoidata/hosts.toml`), `grootshell-overlay.lua` (merges what Ajustes writes) |
 | `dot_config/kitty/`, `dot_config/yazi/`, `dot_config/yt-x/` | terminal, file manager, terminal YouTube browser |
 | `dot_config/environment.d/` | `systemd --user` PATH glue so uwsm-spawned apps see `~/.local/bin` |
 | `bin/executable_cs2-mode.sh` | CS2 FPS tuning — `profile=personal` only |
-| `dot_local/bin/` | the `rice` command family, plus `powermenu` (rofi power menu, `SUPER+O` then `E`) |
+| `dot_local/bin/` | the `rice` command family, plus `powermenu` (rofi power menu, `SUPER+O` then `E`) and `grootshell-ipc` (calls into the shell) |
+| `dot_local/private_share/konsole/` | the Grootshell Konsole profile — `profile=personal` only |
 
 Not managed here, on purpose: `colors-grootshell.lua` / `colors-grootshell.conf`
 are generated from the wallpaper at runtime (matugen), so chezmoi leaves them
-alone. KDE fallback config, Cursor editor settings and a Konsole profile used to
-live in this repo and were dropped — personal backup material, not part of the
-rice.
+alone. KDE fallback config and Cursor editor settings used to live in this repo
+and were dropped — personal backup material, not part of the rice. The Konsole
+profile came back, for `profile=personal` only, because the desktop host uses
+Konsole as its terminal.
+
+The bar's battery reading for some wired/2.4 GHz keyboards goes through hidraw
+and needs a udev rule in `/etc/udev/rules.d/` (chezmoi does not manage `/etc`).
+For the MCHOSE V9 Pro:
+
+```
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="291d", ATTRS{idProduct}=="385d", TAG+="uaccess"
+```
+
+then `sudo udevadm control --reload && sudo udevadm trigger`.
 
 See [docs/dependencies.md](docs/dependencies.md) for every package this
 rice touches; [docs/keyboard.md](docs/keyboard.md) for the KDE shortcut remap

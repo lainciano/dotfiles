@@ -104,9 +104,10 @@ used to take screenshots under Hyprland), and `xdg-desktop-portal-gtk`
 
 ## Browser (`SUPER+B`) and file manager (`SUPER+E`)
 
-Both are per-host settings in `.chezmoidata/hosts.toml` (`browser`,
-`file_manager`). Left unset they fall back to your system's default browser
-and `xdg-open $HOME` (so any file manager registered for directories). The
+`SUPER+E` opens yazi in kitty (kitty for yazi's image previews). The browser
+is a per-host setting in `.chezmoidata/hosts.toml` (`browser`); left unset it
+falls back to your system's default browser. `file_manager` is still read
+from the same block but no longer bound to a key. The
 maintainer's own host sets `browser = "zen"` — [Zen Browser](https://zen-browser.app/),
 which no distro packages officially (AppImage, the Flatpak `app.zen_browser.zen`,
 or the AUR `zen-browser-bin`). You don't need it.
