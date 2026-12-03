@@ -38,4 +38,5 @@ SECURITY.md
 {{ if ne .profile "personal" -}}
 bin/cs2-mode.sh
 .local/share/konsole
+.config/kdeglobals
 {{ end -}}

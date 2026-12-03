@@ -8,7 +8,7 @@ sort_by        = "natural"   # 2 antes de 10
 sort_dir_first = true         # pastas no topo
 sort_sensitive = false
 linemode       = "size_and_mtime"  # tamanho + data (definido em init.lua); `m` troca na hora
-show_hidden    = false        # alterne com  .  dentro do yazi
+show_hidden    = false        # true = já abre mostrando ocultos; dentro do yazi, alterne com  .  (ou  g .)
 show_symlink   = true
 scrolloff      = 5
 

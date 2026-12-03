@@ -7,6 +7,8 @@ keys, installer flags) can still change between minors.
 ## [Unreleased]
 
 ### Changed
+- yazi: `.` (or `g .`) shows/hides hidden files and folders, with an "ocultos" marker in the status bar while they are visible; `show_hidden = true` in `yazi.toml` starts with them visible.
+- `~/.config/kdeglobals` gets `ColorScheme=WhiteSurDark` through a chezmoi `modify_` script (profile=personal): Dolphin no longer shows black file names on a dark background when focused.
 - `SUPER+E` opens yazi (in kitty); `file_manager` in hosts.toml is no longer bound.
 - hypridle: lock after 30 min, screens off after 31 min (was 5/10).
 - environment.d: `${HOME}` instead of `%h`, which environment.d does not expand.

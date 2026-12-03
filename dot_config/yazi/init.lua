@@ -38,3 +38,16 @@ Status:children_add(function()
 		" ",
 	}
 end, 500, Status.RIGHT)
+
+-- Barra de status: "ocultos" enquanto os arquivos ocultos estiverem visíveis
+-- (tecla  .  alterna). Se esta versão do yazi não expuser a preferência, não
+-- mostra nada e o resto segue igual.
+Status:children_add(function()
+	local ok, shown = pcall(function()
+		return cx.active.pref.show_hidden
+	end)
+	if not ok or not shown then
+		return ""
+	end
+	return ui.Line { ui.Span(" ocultos "):fg("black"):bg("yellow"), " " }
+end, 400, Status.RIGHT)

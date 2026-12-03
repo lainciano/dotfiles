@@ -3,6 +3,20 @@
 # Só os extras — todos os binds padrão continuam valendo.
 # (copiar caminho já é nativo: tecle  c  e escolha; abrir com editor: o / O)
 
+# Arquivos e pastas ocultos (os que começam com ponto). O atalho já é nativo; está
+# aqui para aparecer na legenda (?) em português. Quando ligado, a barra de
+# status mostra "ocultos" (init.lua). Para já abrir com eles visíveis, ponha
+# show_hidden = true em yazi.toml.
+[[mgr.prepend_keymap]]
+on   = "."
+run  = "hidden toggle"
+desc = "Mostrar/ocultar arquivos e pastas ocultos"
+
+[[mgr.prepend_keymap]]
+on   = [ "g", "." ]
+run  = "hidden toggle"
+desc = "Mostrar/ocultar arquivos e pastas ocultos"
+
 [[mgr.prepend_keymap]]
 on   = [ "g", "d" ]
 run  = "cd ~/Documentos"

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Makes ~/.config/kdeglobals name its colour scheme (ColorScheme=WhiteSurDark in
+# [General]) and leaves every other line alone. Without it, KDE apps such as
+# Dolphin mix the dark palette with the default light one: file names turn black
+# on a dark background while the window has focus.
+#
+# chezmoi pipes the current file in and writes what comes out, so the rest of the
+# file (colours, icon theme, fonts) stays the machine's own. profile=personal only
+# (see .chezmoiignore): the scheme file itself is not shipped here.
+awk -v key=ColorScheme -v val=WhiteSurDark '
+BEGIN { insec = 0; seen = 0 }
+/^\[/ {
+    insec = ($0 == "[General]")
+    print
+    if (insec) { seen = 1; print key "=" val }
+    next
+}
+insec && $0 ~ "^" key "=" { next }
+{ print }
+END { if (!seen) { print "[General]"; print key "=" val } }'

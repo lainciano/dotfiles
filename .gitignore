@@ -105,6 +105,12 @@
 !/dot_config/yazi/init.lua
 !/dot_config/yazi/plugins/pandoc.yazi/main.lua
 
+# --- kdeglobals -----------------------------------------------------------
+# Only a chezmoi modify_ script that sets ColorScheme=WhiteSurDark in the machine's
+# own ~/.config/kdeglobals (the file itself holds personal colours and stays
+# untracked). Fixes Dolphin's black-on-dark file names.
+!/dot_config/modify_private_kdeglobals
+
 # --- environment.d -------------------------------------------------------
 # systemd --user PATH glue so uwsm-spawned apps see ~/.local/bin (matugen).
 !/dot_config/environment.d/*.conf
